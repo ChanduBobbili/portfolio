@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { articles } from '@/data/portfolio'
 import { SectionTitle } from '@/components/ui/SectionTitle'
 import { WobbleCard } from '@/components/ui/wobble-card'
@@ -13,6 +13,9 @@ import { SectionZoomReveal } from '@/components/layout/SectionZoomReveal'
 import { VariableProximity } from '../ui/variable-proximity'
 import { StripedPattern } from '../magicui/striped-pattern'
 
+const MOBILE_CAROUSEL_INTERVAL_MS = 3500
+const MOBILE_CAROUSEL_RESUME_MS = 5000
+
 const ARTICLE_BG: Record<string, string> = {
   purple: 'bg-[#1a3550]',
   cyan: 'bg-[#0d3d5c]',
@@ -21,7 +24,7 @@ const ARTICLE_BG: Record<string, string> = {
 
 const desktopArticleOrder = [
   {
-    key: 'push',
+    key: 'revolution',
     colSpan: 'col-span-1 lg:col-span-2',
     containerClassName: 'min-h-[200px] lg:min-h-[300px]',
     contentClassName: 'max-w-md',
@@ -30,8 +33,17 @@ const desktopArticleOrder = [
     imageHeight: 500,
   },
   {
+    key: 'push',
+    colSpan: 'col-span-1',
+    containerClassName: 'min-h-[200px] lg:min-h-[300px]',
+    contentClassName: 'max-w-md',
+    imageClassName: 'absolute right-4 bottom-4 w-[45%] h-[80%] object-contain rounded-2xl',
+    imageWidth: 500,
+    imageHeight: 500,
+  },
+  {
     key: 'changesetgoo',
-    colSpan: 'col-span-1 lg:col-span-1',
+    colSpan: 'col-span-1',
     containerClassName: 'min-h-[200px] lg:min-h-[300px]',
     contentClassName: 'max-w-md',
     imageClassName: 'absolute right-4 bottom-4 w-[45%] h-[80%] object-contain rounded-2xl',
@@ -50,7 +62,7 @@ const desktopArticleOrder = [
   },
   {
     key: 'seo',
-    colSpan: 'col-span-1 lg:col-span-2',
+    colSpan: 'col-span-1',
     containerClassName: 'min-h-[200px] lg:min-h-[300px]',
     contentClassName: 'max-w-lg',
     imageClassName:
@@ -62,8 +74,18 @@ const desktopArticleOrder = [
 
 const mobileArticleOrder = [
   {
+    key: 'revolution',
+    colSpan: 'col-span-1',
+    containerClassName: 'min-h-[200px] lg:min-h-[300px]',
+    contentClassName: 'max-w-lg',
+    imageClassName:
+      'absolute -right-10 md:-right-[40%] lg:-right-[20%] -bottom-10 object-contain rounded-2xl grayscale filter',
+    imageWidth: 500,
+    imageHeight: 500,
+  },
+  {
     key: 'push',
-    colSpan: 'col-span-1 lg:col-span-3',
+    colSpan: 'col-span-1',
     containerClassName: 'min-h-[200px] lg:min-h-[300px]',
     contentClassName: 'max-w-lg',
     imageClassName:
@@ -73,7 +95,7 @@ const mobileArticleOrder = [
   },
   {
     key: 'changesetgoo',
-    colSpan: 'col-span-1 lg:col-span-3',
+    colSpan: 'col-span-1',
     containerClassName: 'min-h-[200px] lg:min-h-[300px]',
     contentClassName: 'max-w-lg',
     imageClassName:
@@ -83,7 +105,7 @@ const mobileArticleOrder = [
   },
   {
     key: 'seo',
-    colSpan: 'col-span-1 lg:col-span-2',
+    colSpan: 'col-span-1',
     containerClassName: 'min-h-[200px] lg:min-h-[300px]',
     contentClassName: 'max-w-md',
     imageClassName: 'absolute right-4 bottom-4 w-[45%] h-[80%] object-contain rounded-2xl',
@@ -107,6 +129,7 @@ function getArticle(key: string) {
     if (key === 'seo') return a.title.toLowerCase().includes('seo')
     if (key === 'biome') return a.title.toLowerCase().includes('biome')
     if (key === 'push') return a.title.toLowerCase().includes('push')
+    if(key === "revolution") return a.title.toLowerCase().includes('revolution')
     return a.title.toLowerCase().includes('changesetgoo')
   })
   if (!article) throw new Error(`Article not found for key: ${key}`)
@@ -115,6 +138,7 @@ function getArticle(key: string) {
 
 export function TechnicalWriting() {
   const deviceType = useDeviceType()
+  const reducedMotion = useReducedMotion()
   const isMobile = useMemo(
     () => deviceType === 'largeMobile' || deviceType === 'smallMobile',
     [deviceType]
@@ -124,7 +148,82 @@ export function TechnicalWriting() {
   }, [isMobile])
 
   const containerRef = useRef<HTMLDivElement>(null)
+  const carouselRef = useRef<HTMLDivElement>(null)
+  const resumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [selectedArticle, setSelectedArticle] = useState<(typeof articles)[number] | null>(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [isPaused, setIsPaused] = useState(false)
+
+  const pauseAutoScroll = useCallback(() => {
+    setIsPaused(true)
+    if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current)
+    resumeTimeoutRef.current = setTimeout(() => {
+      setIsPaused(false)
+    }, MOBILE_CAROUSEL_RESUME_MS)
+  }, [])
+
+  const scrollToIndex = useCallback((index: number, behavior: ScrollBehavior = 'smooth') => {
+    const track = carouselRef.current
+    if (!track) return
+    const card = track.children[index] as HTMLElement | undefined
+    if (!card) return
+    track.scrollTo({ left: card.offsetLeft - track.offsetLeft, behavior })
+  }, [])
+
+  useEffect(() => {
+    if (!isMobile || reducedMotion || isPaused || selectedArticle) return
+
+    const id = setInterval(() => {
+      setActiveIndex((prev) => {
+        const next = (prev + 1) % articlesOrder.length
+        scrollToIndex(next)
+        return next
+      })
+    }, MOBILE_CAROUSEL_INTERVAL_MS)
+
+    return () => clearInterval(id)
+  }, [
+    articlesOrder.length,
+    isMobile,
+    isPaused,
+    reducedMotion,
+    scrollToIndex,
+    selectedArticle,
+  ])
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    const track = carouselRef.current
+    if (!track || !isMobile) return
+
+    const syncActiveFromScroll = () => {
+      const cards = Array.from(track.children) as HTMLElement[]
+      if (cards.length === 0) return
+
+      const center = track.scrollLeft + track.clientWidth / 2
+      let closest = 0
+      let closestDistance = Number.POSITIVE_INFINITY
+
+      cards.forEach((card, index) => {
+        const cardCenter = card.offsetLeft - track.offsetLeft + card.offsetWidth / 2
+        const distance = Math.abs(cardCenter - center)
+        if (distance < closestDistance) {
+          closestDistance = distance
+          closest = index
+        }
+      })
+
+      setActiveIndex((prev) => (prev === closest ? prev : closest))
+    }
+
+    track.addEventListener('scroll', syncActiveFromScroll, { passive: true })
+    return () => track.removeEventListener('scroll', syncActiveFromScroll)
+  }, [isMobile])
 
   return (
     <SectionZoomReveal
@@ -189,9 +288,13 @@ export function TechnicalWriting() {
       </motion.p>
 
       <div
+        ref={carouselRef}
+        onPointerDown={isMobile ? pauseAutoScroll : undefined}
+        onTouchStart={isMobile ? pauseAutoScroll : undefined}
+        onWheel={isMobile ? pauseAutoScroll : undefined}
         className={cn(
           isMobile
-            ? '-mx-4 flex gap-3 overflow-x-auto overflow-y-hidden px-4 scrollbar-none'
+            ? '-mx-4 flex gap-3 overflow-x-auto overflow-y-hidden px-4 scrollbar-none snap-x snap-mandatory scroll-smooth'
             : 'grid grid-cols-1 lg:grid-cols-3 gap-3 w-full'
         )}
       >
@@ -215,7 +318,7 @@ export function TechnicalWriting() {
               containerClassName={cn(
                 layout.containerClassName,
                 !isMobile && layout.colSpan,
-                isMobile && 'w-[85vw] shrink-0',
+                isMobile && 'w-[85vw] shrink-0 snap-center',
                 bgClass
               )}
               onClick={() => setSelectedArticle(article)}
@@ -229,21 +332,31 @@ export function TechnicalWriting() {
                   {article.summary}
                 </p>
               </div>
-
-              {/* {layout.key !== 'biome' && (
-                  <Image
-                    src={article.image}
-                    alt={article.title}
-                    width={layout.imageWidth}
-                    height={layout.imageHeight}
-                    sizes="(max-width: 768px) 50vw, 500px"
-                    className={layout.imageClassName}
-                  />
-                )} */}
             </WobbleCard>
           )
         })}
       </div>
+
+      {isMobile && (
+        <div className="mt-4 flex items-center justify-center gap-2" aria-hidden>
+          {articlesOrder.map((layout, i) => (
+            <button
+              key={layout.key}
+              type="button"
+              aria-label={`Go to article ${i + 1}`}
+              onClick={() => {
+                pauseAutoScroll()
+                setActiveIndex(i)
+                scrollToIndex(i)
+              }}
+              className={cn(
+                'h-1.5 rounded-full transition-all duration-300',
+                activeIndex === i ? 'w-5 bg-primary' : 'w-1.5 bg-primary/30'
+              )}
+            />
+          ))}
+        </div>
+      )}
 
       <ArticleDialog
         article={selectedArticle}

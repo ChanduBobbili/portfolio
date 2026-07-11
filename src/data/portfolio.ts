@@ -377,8 +377,17 @@ export const articles = [
     summary:
       'In this blog, we will understand how Web Push Notifications work internally and implement a complete push notification system using React.js and Golang.',
     tags: ['Web Push Notifications', 'React.js', 'Go'],
-    accent: 'green',
+    accent: 'cyan',
     image: '/images/articles/web-push-notifications.png',
     url: 'https://dev.to/chandu_bobbili_06/how-web-push-notifications-work-internally-implementing-with-react-golang-6m',
   },
+  {
+    title: 'Forget the Next.js Framework: The Real JavaScript Revolution Is Happening Under the Hood',
+    summary:
+      'A deep dive into the JavaScript ecosystem, explaining how the real revolution is happening under the hood, without the need for a framework.',
+    tags: ['JavaScript', 'Framework', 'Open Source'],
+    accent: 'green',
+    image: '/images/articles/frontend-revolution.png',
+    url: "https://dev.to/chandu_bobbili_06/forget-the-next-framework-the-real-javascript-revolution-is-happening-under-the-hood-22ff"
+  }
 ]
