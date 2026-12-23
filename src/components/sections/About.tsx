@@ -220,7 +220,6 @@ export function About() {
         </div>
       </div>
 
-      <GithubHeatmap className="mt-6" />
     </SectionZoomReveal>
   )
 }
