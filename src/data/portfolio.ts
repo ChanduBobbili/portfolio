@@ -68,14 +68,70 @@ export type ExperienceEntry = {
 
 export const experience: ExperienceEntry[] = [
   {
+    role: 'Software Development Engineer - II',
+    company: 'HighRadius Technologies Private Limited',
+    companyUrl: 'https://www.highradius.com',
+    companyLogo: 'https://www.highradius.com/favicon.ico', // Replace with your Cloudinary (dtay6zw4c) logo URL
+    location: 'Hyderabad, India',
+    period: '07/2026 – Present',
+    current: true,
+    projects: [
+      {
+        name: 'Project Atman — Agentic Accounts Payable Platform & Semantic Ontology APIs',
+        accent: 'cyan',
+        description:
+          'An AI-agentic Accounts Payable platform on HighRadius G4 Cloud built around pure business ontology REST APIs, OpenAPI spec generation, and agentic UI screen workflows.',
+        stack: [
+          'Java',
+          'Spring',
+          'JAX-RS',
+          'Hibernate',
+          'REST APIs',
+          'React',
+          'TypeScript',
+          'Snowflake',
+          'SQL',
+          'Lovable',
+        ],
+        bullets: [
+          'Engineered semantic ontology REST APIs (GET, Search, Search Count, CRUD, and bulk operations) across 12+ core Accounts Payable and Snowflake-backed domain entities — including Purchase Orders, Goods Receipt Notes (GRN), Service Entry Sheets, Legal Entities, Profit Centers, Supplier Accounts, and File Uploads.',
+          'Owned screen-to-API binding and Request/Response DTO contract validation in ap-agentic-ui for Approval Routing, PO Match Lines Review, Invoices, Credit Memos, and AP Agent exception worklists.',
+        ],
+      },
+      {
+        name: 'G4 Cloud Data Platform — Data Catalog',
+        accent: 'purple',
+        description:
+          'Enterprise multi-tenant CFO data integration, transformation platform powering inbound/outbound jobs, Snowflake pipelines, and external SFTP/S3 exports.',
+        stack: [
+          'React',
+          'TypeScript',
+          'Java',
+          'Python',
+          'Snowflake',
+          'SQL',
+          'AWS S3',
+          'SFTP',
+          'Java',
+          'Spring',
+          'JAX-RS',
+        ],
+        bullets: [
+          'Built Data Export transformation and dynamic filtration flows supporting ordered text/numeric transformation stacks with Snowflake-backed live previews.',
+          'Diagnosed and resolved critical production and UAT issues across LiveCube O2C connectors, outbound job mappings, and scheduled data sync pipelines for US and EU enterprise tenants.',
+        ],
+      },
+    ],
+  },
+  {
     role: 'Senior Software Engineer',
     company: 'Deepta AI Private Limited',
     companyUrl: 'https://deeptaai.com',
     companyLogo:
       'https://res.cloudinary.com/dtay6zw4c/image/upload/f_auto,q_auto:best/Deepta_Log_hmsreb.png',
     location: 'Hyderabad, India',
-    period: '08/2025 – Present',
-    current: true,
+    period: '08/2025 – 07/2026',
+    current: false,
     projects: [
       {
         name: 'Klaritics — AI-Powered SaaS Data Analytics Platform',
